@@ -15,11 +15,9 @@
 <meta property="og:url" content="https://inzeniths.com/santa">
 <meta name="twitter:card" content="summary_large_image">
 <script>
-/* A box link (/santa/box-<id> or /santa/<name>-<code>) shows a loading screen until the box arrives from the API, never the sample content.
-   Runs first, before any of the page is drawn; the class comes off when the box is ready (see unboot). */
-(function(){try{var link=/\/santa\/(box-[a-z0-9]{6,40}|(?!box-)[a-z0-9]+(-[a-z0-9]+)*-[a-z2-9]{4})\/?$/i.test(location.pathname)||new URLSearchParams(location.search).has('b');
-  var api=document.querySelector('meta[name="santa-api"]').content||sessionStorage.getItem('santaApi');
-  if(link&&api)document.documentElement.classList.add('boot')}catch(e){}})();
+/* Every visit starts on a loading screen, so nothing half-filled or sample is seen while the page loads.
+   Runs first, before any of the page is drawn; the class comes off once the content is in place (see unboot). */
+document.documentElement.classList.add('boot');
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -27,7 +25,7 @@
 <style>
 [hidden]{display:none!important}
 body{margin:0}
-/* loading screen for box links (html.boot is set in <head>) */
+/* loading screen until the page is filled in (html.boot is set in <head>) */
 #boot{display:none}
 html.boot #boot{display:flex;position:fixed;inset:0;z-index:30;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:#FBF8F4;color:#8A7B74;font:400 13px/1.4 'IBM Plex Sans Thai',sans-serif}
 html.boot #boot .logo{font-family:'Cormorant Garamond',serif;font-style:italic;font-weight:600;font-size:28px;color:#B3202E}
@@ -319,14 +317,14 @@ html.night #santa{color:#F6EFE9;opacity:.9}
     <div class="top">
       <p class="eyebrow">On the way</p>
       <h1 class="title sm">ซานต้ากำลังเดินทาง<br>มาหาคุณ</h1>
-      <div class="count" id="count">18:42:10<small><span>ชม.</span><span>นาที</span><span>วินาที</span></small></div>
+      <div class="count" id="count">--:--:--<small><span>ชม.</span><span>นาที</span><span>วินาที</span></small></div>
     </div>
     <div class="bot">
       <div class="what">
         <p><b>มีของขวัญดิจิทัลรออยู่ในกล่องนี้</b></p>
         <p>เก็บลิงก์นี้ไว้ แล้วกลับมาเปิดตอนนับถอยหลังจบ</p>
       </div>
-      <p class="sub" id="transitSub" data-no-i18n>กล่องจาก <b>ลูกคนเล็ก</b> จะถึงเวลา 00:00 คืนวันคริสต์มาส</p>
+      <p class="sub" id="transitSub" data-no-i18n></p>
       <button class="link" id="skipBtn">ข้ามเวลา (ตัวอย่าง)</button>
       <a class="sendown" id="sendOwn" href="/santa/wrap" data-no-i18n>ห่อกล่องให้คนที่คุณรักบ้าง</a>
     </div>
@@ -336,8 +334,8 @@ html.night #santa{color:#F6EFE9;opacity:.9}
   <section class="step" id="s-land">
     <div class="top">
       <p class="eyebrow">A gift for</p>
-      <h1 class="title" data-no-i18n>แม่</h1>
-      <p class="sub">จาก <b data-no-i18n>ลูกคนเล็ก</b></p>
+      <h1 class="title" data-no-i18n></h1>
+      <p class="sub">จาก <b data-no-i18n></b></p>
       <p class="caption" id="spinHint">↻ ลากที่กล่องเพื่อหมุนดู 360°</p>
     </div>
     <div class="bot">
@@ -363,9 +361,9 @@ html.night #santa{color:#F6EFE9;opacity:.9}
     <div></div>
     <div class="bot">
       <article class="card paper cs-0 cf-0" id="cardEl">
-        <p class="to" data-no-i18n>ถึง แม่</p>
-        <p class="msg" data-no-i18n>ปีนี้เหนื่อยมาเยอะ ขอบคุณที่อยู่ข้างกันเสมอนะ คริสต์มาสนี้ขอให้แม่ได้พักบ้าง รักแม่ที่สุดเลย</p>
-        <p class="sig" data-no-i18n>— ลูกคนเล็ก</p>
+        <p class="to" data-no-i18n></p>
+        <p class="msg" data-no-i18n></p>
+        <p class="sig" data-no-i18n></p>
         <div class="voice" id="voice">
           <button class="play" id="playBtn" aria-label="ฟังเสียงอวยพร"><svg viewBox="0 0 14 14"><path id="playIcon" d="M3 1.5 L12 7 L3 12.5 Z" fill="currentColor"/></svg></button>
           <div class="wave" id="wave"></div>
@@ -382,7 +380,7 @@ html.night #santa{color:#F6EFE9;opacity:.9}
     <div class="top">
       <p class="eyebrow">Inside your box</p>
       <h1 class="title sm" id="giftName">ลูกแก้วสลักชื่อ</h1>
-      <p class="sub" id="giftSub" data-no-i18n>สลักชื่อ “แม่ · Christmas 2026”</p>
+      <p class="sub" id="giftSub" data-no-i18n></p>
       <p class="meaning" id="giftMeaning" data-no-i18n></p>
       <button class="link zoomhint" id="zoomHint" type="button">แตะที่ของขวัญเพื่อดูใกล้ๆ</button>
     </div>
@@ -392,14 +390,14 @@ html.night #santa{color:#F6EFE9;opacity:.9}
         <button class="memo" id="memoBtn" type="button" aria-label="ดูรูปความทรงจำ" hidden><img id="memoImg" alt="รูปความทรงจำจากผู้ส่ง"></button>
         <!-- photo without a coupon: a caption beside it, so the photo isn't left alone at the edge -->
         <button class="memoCap" id="memoCap" type="button" tabindex="-1" aria-hidden="true" hidden><small>รูปความทรงจำ</small><span>แตะเพื่อดูรูปเต็ม</span></button>
-        <div class="ticket" id="ticket"><span class="k">IOU</span><div><small>คูปองสัญญา</small><p data-no-i18n>พาไปกินข้าวร้านโปรด 1 มื้อ</p></div></div>
+        <div class="ticket" id="ticket"><span class="k">IOU</span><div><small>คูปองสัญญา</small><p data-no-i18n></p></div></div>
       </div>
       <div class="row">
         <button class="btn ghost" id="shareBtn">แชร์รูปนี้</button>
         <button class="btn ghost" id="keepBtn">เก็บไว้</button>
       </div>
-      <button class="btn full" id="backBtn" data-no-i18n>ส่งกล่องกลับให้ ลูกคนเล็ก</button>
-      <p class="expire">กล่องนี้เปิดดูได้อีก <b data-no-i18n>6 วัน 23 ชม.</b> · <button class="link" id="replayBtn" style="padding:0">เปิดอีกครั้ง</button></p>
+      <button class="btn full" id="backBtn" data-no-i18n></button>
+      <p class="expire">กล่องนี้เปิดดูได้อีก <b data-no-i18n></b> · <button class="link" id="replayBtn" style="padding:0">เปิดอีกครั้ง</button></p>
     </div>
   </section>
 </div>
@@ -482,7 +480,7 @@ let BOXES=null;const showCount=()=>{const el=document.getElementById('boxCount')
 if(API)API.stats().then(r=>{BOXES=r.boxes;showCount()}).catch(()=>{});
 if(window.I18N)I18N.onChange(showCount);
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
-const DATA={to:'แม่',from:'ลูกคนเล็ก',msg:'ปีนี้เหนื่อยมาเยอะ ขอบคุณที่อยู่ข้างกันเสมอนะ คริสต์มาสนี้ขอให้แม่ได้พักบ้าง รักแม่ที่สุดเลย'};
+const DATA={to:'',from:'',msg:''};
 
 function toast(t){const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.append(d);setTimeout(()=>d.remove(),2800)}
 
@@ -1059,7 +1057,6 @@ function applyGift(){const parts=(location.hash||'').slice(1).split('-'),h=parts
   setDesign(DESIGN);const d=GIFTS.find(g=>g.id===h)||GIFTS.find(g=>g.id==='orn');
   $('giftName').textContent=d.n;$('giftMeaning').textContent='“'+t(d.m)+'”';$('giftSub').hidden=d.id!=='orn';if(typeof showGift==='function')showGift(d.id)}
 addEventListener('hashchange',applyGift);applyGift();
-const ENGRAVE=$('giftSub').textContent.replace(/^สลักชื่อ\s*/,'').replace(/[“”]/g,'');setEngrave(ENGRAVE);if(document.fonts)document.fonts.ready.then(()=>setEngrave(ENGRAVE));
 
 /* ================= real box (API) ================= */
 function renderTransit(){const v=TRANSIT,sub=$('transitSub');if(!v)return;sub.textContent='';
@@ -1132,16 +1129,18 @@ function protoSample(){if(SLUG||PREVIEW)return;const x=SAMPLE[window.I18N?I18N.l
   setText('#s-land .title',x.to);setText('#s-land .sub b',x.from);
   const ts=$('transitSub');ts.textContent='';ts.append(t('กล่องจาก')+' ');const b=document.createElement('b');b.textContent=x.from;ts.append(b,' '+x.when);sendBackLink(x.from);
   setText('#cardEl .to',t('ถึง {name}',{name:x.to}));setText('#cardEl .msg',x.msg);setText('#cardEl .sig','— '+x.from);
-  $('ticket').querySelector('p').textContent=x.coupon;$('giftSub').textContent=t('สลักชื่อ “{text}”',{text:x.engrave});setEngrave(x.engrave);
+  $('ticket').querySelector('p').textContent=x.coupon;$('giftSub').textContent=t('สลักชื่อ “{text}”',{text:x.engrave});setEngrave(x.engrave);if(document.fonts)document.fonts.ready.then(()=>setEngrave(x.engrave));
   $('backBtn').textContent=t('ส่งกล่องกลับให้ {name}',{name:x.from});document.querySelector('.expire b').textContent=x.left}
+const unboot=()=>document.documentElement.classList.remove('boot');
 /* preview (?preview=1): the sender's own box, saved by the sender page just before opening this one */
 const PREVIEW=(()=>{if(SLUG)return null;try{if(!new URLSearchParams(location.search).has('preview'))return null;return JSON.parse(localStorage.getItem('santaPreview')||'null')}catch(e){return null}})();
 // drawn once the whole script has run (the music settings further down must exist first)
 if(PREVIEW){['transitBtn','skipBtn'].forEach(id=>$(id).hidden=true);document.querySelector('.vnote').hidden=true;
   // the sender is looking: hide what only the recipient can do (share, keep, send one back) and the time left
   document.querySelector('#s-gift .row').hidden=true;$('backBtn').hidden=true;document.querySelector('#s-gift .expire').firstChild.nodeValue='';document.querySelector('#s-gift .expire b').hidden=true;document.querySelector('#s-gift .expire').childNodes[2].nodeValue='';
-  if(new URLSearchParams(location.search).has('inframe'))document.documentElement.classList.add('inframe');setTimeout(()=>{showBox(PREVIEW);go('land')},0)}
+  if(new URLSearchParams(location.search).has('inframe'))document.documentElement.classList.add('inframe');setTimeout(()=>{try{showBox(PREVIEW);go('land')}finally{unboot()}},0)}
 protoSample();
+if(!SLUG&&!PREVIEW){renderCount();unboot()}
 // language switch: redraw everything built from variables (static text is swapped by i18n.js)
 if(window.I18N)I18N.onChange(()=>{if(!SLUG&&!PREVIEW){applyGift();protoSample()}
   if(BOX){showBox(BOX);if(GONE)showGone(GONE[0],GONE[1]);renderTransit()}
@@ -1153,7 +1152,7 @@ if(SLUG){
   ['transitBtn','skipBtn','sampleTag'].forEach(id=>$(id).hidden=true);document.querySelector('.vnote').hidden=true;
   ['s-land','s-transit'].forEach(id=>$(id).hidden=true);
   // the loading screen stays until the box (or its "gone / not found" page) is drawn; 20 s at most
-  const unboot=()=>document.documentElement.classList.remove('boot');setTimeout(unboot,20000);
+  setTimeout(unboot,20000);
   loadBox().finally(unboot).then(async()=>{
     // back from paying to keep the box: wait for the payment to be confirmed
     let q;try{q=new URLSearchParams(location.search)}catch(e){return}
