@@ -466,7 +466,9 @@ html.night #santa{color:#F6EFE9;opacity:.9}
   </div>
 </div>
 
-<script src="/santa/i18n.js?v=20261130b"></script>
+<!-- YouTube song: the player sits off screen, only its sound is heard (see the note at ytLoad) -->
+<div id="ytWrap" aria-hidden="true" style="position:fixed;left:-9999px;top:0;width:200px;height:200px;overflow:hidden"><div id="ytHost"></div></div>
+<script src="/santa/i18n.js?v=20261201e"></script>
 <script src="/santa/santa-api.js?v=20261128a"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
@@ -1099,7 +1101,8 @@ function showBox(v){
   $('memoBtn').hidden=!v.photoUrl;if(v.photoUrl)$('memoImg').src=v.photoUrl;
   const solo=!!v.photoUrl&&!P.gift.coupon;$('memoCap').hidden=!solo;$('keeps').classList.toggle('solo',solo);
   $('voice').hidden=!v.voice;if(v.voice){const n=v.voice.playableSeconds||0;setText('#voice .vmeta span',`${Math.floor(n/60)}:${String(n%60).padStart(2,'0')}`)}
-  SONG_ID=P.music;$('musicBtn').hidden=!SONGS[SONG_ID];if(SONGS[SONG_ID])$('musicBtn').querySelector('.nm').textContent=SONGS[SONG_ID].n;
+  const failed=!!(ytOf(P.music)&&YTS&&YTS.failed);SONG_ID=failed?'silent':P.music;const yt=ytOf(SONG_ID);$('musicBtn').hidden=!SONGS[SONG_ID]&&!yt;if(SONGS[SONG_ID])$('musicBtn').querySelector('.nm').textContent=SONGS[SONG_ID].n;
+  if(yt){$('musicBtn').querySelector('.nm').textContent=t('เพลงจาก YouTube');ytLoad(yt)}
   renderExpire();
 }
 let GONE=null,TRANSIT=null; // what the page shows, kept so a language switch can redraw it
@@ -1273,15 +1276,50 @@ function bell(out,f,t,d,vol=1){
   const g=ctx.createGain();g.connect(out);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.8*vol,t+.01);g.gain.exponentialRampToValueAtTime(.001,t+Math.max(d,.6)*1.8);
   [[1,'sine',1],[2,'sine',.3],[4.1,'sine',.05]].forEach(([m,ty,v])=>{const o=ctx.createOscillator(),og=ctx.createGain();o.type=ty;o.frequency.value=f*m;og.gain.value=v;o.connect(og);og.connect(g);o.start(t);o.stop(t+Math.max(d,.6)*1.9)});
 }
+/* YouTube song: 'yt:<id>[:<start>]'. The player is built off screen at load time so a tap on "open" can start it inside the tap.
+ * If YouTube can't play it (embedding off, video gone, offline) the box quietly falls back to Silent Night.
+ * NOTE: YouTube's terms ask for a visible player of at least 200x200. Hiding it is the owner's choice for now (2026-12-01);
+ * to follow the terms, show #ytWrap on screen while the song plays. */
+let YTS=null;
+function ytOf(v){const m=/^yt:([\w-]{11})(?::(\d{1,5}))?$/.exec(v||'');return m?{id:m[1],start:+(m[2]||0)}:null}
+function musicState(on){musicOn=on;$('musicBtn').setAttribute('aria-pressed',on)}
+function ytLoad(y){
+  if(YTS)return;YTS={id:y.id,start:y.start,player:null,ready:false,failed:false};
+  const make=()=>{try{YTS.player=new window.YT.Player('ytHost',{width:'100%',height:200,videoId:y.id,
+    playerVars:{playsinline:1,controls:0,rel:0,disablekb:1,fs:0,iv_load_policy:3,start:y.start,origin:location.origin},
+    events:{onReady:ytReady,onStateChange:ytState,onError:ytFail}})}catch(e){ytFail()}};
+  if(window.YT&&window.YT.Player)make();else{window.onYouTubeIframeAPIReady=make;const sc=document.createElement('script');sc.src='https://www.youtube.com/iframe_api';sc.onerror=ytFail;document.head.append(sc)}
+  setTimeout(()=>{if(YTS&&!YTS.ready&&!YTS.failed)ytFail()},9000);
+}
+function ytReady(){
+  YTS.ready=true;try{YTS.player.setVolume(vOn?15:70);const d=YTS.player.getVideoData&&YTS.player.getVideoData();if(d&&d.title)$('musicBtn').querySelector('.nm').textContent=d.title}catch(e){}
+  if(musicOn){try{YTS.player.playVideo()}catch(e){}}   // tapped before it was ready
+}
+/** The song loops from the chosen start; the music button follows what the player really does. */
+function ytState(e){
+  if(YTS.failed)return;
+  if(e.data===0&&musicOn){try{YTS.player.seekTo(YTS.start,true);YTS.player.playVideo()}catch(x){}}
+  else if(e.data===1&&!musicOn){try{YTS.player.pauseVideo()}catch(x){}} // turned off while it was still loading
+  else if(e.data===2&&musicOn)musicState(false);                        // paused by the phone (a call, another app)
+}
+function ytFail(){
+  if(!YTS||YTS.failed)return;YTS.failed=true;SONG_ID='silent';$('musicBtn').hidden=false;$('musicBtn').querySelector('.nm').textContent=SONGS.silent.n;
+  if(musicOn){musicOn=false;startMusic()}
+}
 function startMusic(){
+  if(YTS&&!YTS.failed&&ytOf(SONG_ID)){
+    if(musicOn)return;musicState(true);
+    if(YTS.ready){try{YTS.player.setVolume(vOn?15:70);YTS.player.playVideo()}catch(e){ytFail()}}
+    return;
+  }
   const song=SONGS[SONG_ID];if(musicOn||!song||!ac())return;
   master=ctx.createGain();master.gain.value=.13;master.connect(ctx.destination);const me=master,beat=60/song.bpm,SONG=song.s;
   let t=ctx.currentTime+.1;
   const loop=()=>{if(master!==me)return;let tt=t;SONG.forEach(([n,d])=>{d=+d*beat;bell(me,freq(n),tt,d);tt+=d});t=tt+beat*3;mTimer=setTimeout(loop,(t-ctx.currentTime-.5)*1000)};
   loop();musicOn=true;$('musicBtn').setAttribute('aria-pressed','true');
 }
-function stopMusic(){clearTimeout(mTimer);if(master){const m=master;m.gain.setTargetAtTime(0,ctx.currentTime,.08);setTimeout(()=>m.disconnect(),500)}master=null;musicOn=false;$('musicBtn').setAttribute('aria-pressed','false')}
-function duck(on){if(master)master.gain.setTargetAtTime(on?.03:.13,ctx.currentTime,.2)}
+function stopMusic(){musicOn=false;if(YTS&&YTS.ready&&!YTS.failed){try{YTS.player.pauseVideo()}catch(e){}}clearTimeout(mTimer);if(master){const m=master;m.gain.setTargetAtTime(0,ctx.currentTime,.08);setTimeout(()=>m.disconnect(),500)}master=null;musicOn=false;$('musicBtn').setAttribute('aria-pressed','false')}
+function duck(on){if(YTS&&YTS.ready&&!YTS.failed&&musicOn){try{YTS.player.setVolume(on?15:70)}catch(e){}}if(master)master.gain.setTargetAtTime(on?.03:.13,ctx.currentTime,.2)}
 $('musicBtn').onclick=()=>musicOn?stopMusic():startMusic();
 /** soft "pop" when the lid comes off */
 function pop(){if(!ac())return;const t=ctx.currentTime,o=ctx.createOscillator(),g=ctx.createGain();o.type='sine';o.frequency.setValueAtTime(460,t);o.frequency.exponentialRampToValueAtTime(130,t+.13);

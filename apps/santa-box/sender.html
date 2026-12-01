@@ -173,6 +173,31 @@ textarea{resize:none;min-height:118px;font-family:var(--f-serif);font-size:16.5p
 .redo{border:0;background:none;color:var(--muted);font-size:12px;text-decoration:underline;text-underline-offset:3px;flex:none}
 
 .opts{display:flex;flex-direction:column;gap:10px}
+.yt{margin-top:14px;display:flex;flex-direction:column;gap:7px;border:1px solid var(--line);background:var(--card);border-radius:16px;padding:14px}
+.yt.on{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.yt .ytLbl{font-family:var(--f-serif);font-size:15.5px}
+.yt .note.bad{color:#B3261E}
+.ytPv{display:flex;flex-direction:column;gap:8px}
+/* the player stays in sight and at least 200px each way (YouTube's rules) */
+.ytFrame{height:200px;border-radius:12px;overflow:hidden;background:#000}
+.ytFrame>*{width:100%;height:100%;border:0;display:block}
+/* choosing where the song starts, laid out for a phone: video, time, a thick bar and one big button, with large touch targets */
+#ytUrl{font-size:16px} /* under 16px, iPhones zoom the page when the box is tapped */
+.ytWhen{margin-top:6px}
+.ytWhen small{display:block;font-size:12px;color:var(--muted)}
+.ytWhen b{font-size:30px;font-weight:500;line-height:1.15;font-variant-numeric:tabular-nums}
+.ytWhen span{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+#ytSeek{-webkit-appearance:none;appearance:none;width:100%;height:48px;margin:0;background:transparent;touch-action:pan-y;cursor:pointer}
+#ytSeek::-webkit-slider-runnable-track{height:8px;border-radius:8px;background:linear-gradient(to right,#B3202E var(--at,0%),#E9DDD5 var(--at,0%))}
+#ytSeek::-webkit-slider-thumb{-webkit-appearance:none;width:32px;height:32px;margin-top:-12px;border-radius:50%;background:#fff;border:4px solid #B3202E;box-shadow:0 2px 8px rgba(0,0,0,.22)}
+#ytSeek::-moz-range-track{height:8px;border-radius:8px;background:#E9DDD5}
+#ytSeek::-moz-range-progress{height:8px;border-radius:8px;background:#B3202E}
+#ytSeek::-moz-range-thumb{width:24px;height:24px;border-radius:50%;background:#fff;border:4px solid #B3202E}
+#ytSeek:disabled{opacity:.4;cursor:default}
+.yt #ytPlay{width:100%;flex:none;min-height:50px;display:flex;align-items:center;justify-content:center;gap:9px;font-size:15px;font-variant-numeric:tabular-nums;touch-action:manipulation}
+#ytPlay svg{width:13px;height:13px;fill:currentColor}
+/* while choosing, the 3D box makes room so the video, bar and button are on one screen */
+@media (max-height:920px){#app.yt-pick .stage{flex-basis:20%;min-height:140px}}
 .opt{display:flex;gap:12px;align-items:flex-start;border:1px solid var(--line);background:var(--card);border-radius:16px;padding:14px;text-align:left;width:100%}
 .opt[aria-checked="true"],.opt[aria-pressed="true"]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
 .opt .ic{flex:none;width:40px;height:40px;border-radius:12px;background:var(--bg);display:grid;place-items:center;font-family:var(--f-lat);font-style:italic;font-size:20px;color:var(--gold)}
@@ -360,6 +385,18 @@ a.btn{display:block;text-align:center;text-decoration:none}
         <h2 class="h">เพลงตอนเปิดกล่อง</h2>
         <p class="lead">แตะเพื่อฟังตัวอย่าง เล่นเป็นเสียงกล่องดนตรี</p>
         <div class="opts" id="songs" role="radiogroup"></div>
+        <div class="yt" id="ytBox">
+          <label class="ytLbl" for="ytUrl">หรือใช้เพลงจาก YouTube</label>
+          <input type="text" id="ytUrl" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="วางลิงก์ YouTube ที่นี่" aria-label="ลิงก์ YouTube">
+          <p class="note" id="ytNote" aria-live="polite">เปิดเพลงจาก YouTube ให้ผู้รับฟังตอนเปิดกล่อง แล้วเลือกท่อนที่จะเริ่มได้</p>
+          <div class="ytPv" id="ytPv" hidden>
+            <div class="ytFrame"><div id="ytHost"></div></div>
+            <div class="ytWhen"><small>ผู้รับจะได้ยินตั้งแต่</small><b id="ytAt" data-no-i18n>0:00</b> <span id="ytLen" data-no-i18n></span></div>
+            <input type="range" id="ytSeek" min="0" max="0" step="1" value="0" disabled aria-label="เลือกจุดเริ่มเพลง">
+            <button type="button" class="btn" id="ytPlay"><svg viewBox="0 0 14 14" aria-hidden="true"><path id="ytIcon" d="M3 1.5 L12 7 L3 12.5Z"/></svg><span id="ytPlayText" data-no-i18n></span></button>
+            <p class="note" id="ytHint">ถ้าแถบเลือกท่อนยังเลื่อนไม่ได้ กดฟังหนึ่งครั้งก่อน</p>
+          </div>
+        </div>
         <p class="note">เพลงในรายการเป็นเพลงคริสต์มาสที่หมดลิขสิทธิ์แล้ว เพลงจะเบาลงอัตโนมัติตอนเสียงอวยพรเล่น</p>
       </div>
 
@@ -489,7 +526,7 @@ a.btn{display:block;text-align:center;text-decoration:none}
   </div>
 </div>
 
-<script src="i18n.js?v=20261130b"></script>
+<script src="i18n.js?v=20261201e"></script>
 <script src="santa-api.js?v=20261128a"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
@@ -821,7 +858,9 @@ function go(i){
   else if(prev===2&&i>2)wrapUp();                                         // close the lid and tie the bow
   else{tw('lift',0,.6);tw('orn',0,.4);tw('bowIn',1,.4)}
   stepText();
-  if(i!==3)stopMusic();
+  if(i!==3){stopMusic();ytPause()}
+  else if(isYt(S.song)){ytSync();ytShowPicker()} // nothing plays on arrival: a tap on a song (or "play from here") starts it
+  ytRoom();
 }
 /** Labels that depend on the step, the names or the language. */
 function stepText(){const i=step,name=$('to').value.trim();
@@ -972,8 +1011,106 @@ function playSong(id){stopMusic();const s=SONGS.find(x=>x.id===id);if(!s.s||!ac(
 function chime(){if(!ac())return;const o=ctx.createGain();o.gain.value=.16;o.connect(ctx.destination);['C5','E5','G5'].forEach((n,i)=>bell(o,freq(n),ctx.currentTime+i*.09,.8));bell(o,1046.5,ctx.currentTime+.27,.9)}
 SONGS.forEach(s=>{const b=document.createElement('button');b.className='opt';b.setAttribute('role','radio');b.dataset.s=s.id;
   b.innerHTML=`<span class="ic">♪</span><span class="tx"><b></b><small></small></span><span class="tick"></span>`;b.querySelector('b').textContent=s.n;b.querySelector('small').textContent=s.d;
-  b.onclick=()=>{S.song=s.id;markSongs();playSong(s.id)};$('songs').append(b)});
-function markSongs(){document.querySelectorAll('#songs .opt').forEach(b=>b.setAttribute('aria-checked',b.dataset.s===S.song))}markSongs();
+  b.onclick=()=>{ytClear();S.song=s.id;markSongs();playSong(s.id)};$('songs').append(b)});
+function markSongs(){document.querySelectorAll('#songs .opt').forEach(b=>b.setAttribute('aria-checked',b.dataset.s===S.song));$('ytBox').classList.toggle('on',isYt(S.song))}
+
+/* YouTube song: stored as the string 'yt:<11-char id>[:<start seconds>]', next to the built-in ids ('silent', 'wish', ...) */
+const isYt=v=>/^yt:[\w-]{11}(:\d{1,5})?$/.test(v||'');
+function ytTime(v){if(!v)return 0;if(/^\d+$/.test(v))return +v;const m=/^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s)?$/.exec(v);return m?(+m[1]||0)*3600+(+m[2]||0)*60+(+m[3]||0):0}
+/** Video id (+ start second) from any usual YouTube link, or null. */
+function ytParse(raw){raw=(raw||'').trim();if(!raw)return null;
+  try{const u=new URL(/^https?:\/\//i.test(raw)?raw:'https://'+raw),h=u.hostname.replace(/^(www|m|music)\./,'');let id=null,m;
+    if(h==='youtu.be')id=u.pathname.slice(1).split('/')[0];
+    else if(h==='youtube.com'||h==='youtube-nocookie.com'){if(u.pathname==='/watch')id=u.searchParams.get('v');else if((m=u.pathname.match(/^\/(?:embed|shorts|live|v)\/([^/?]+)/)))id=m[1]}
+    if(!id||!/^[\w-]{11}$/.test(id))return null;
+    const st=u.searchParams.get('t')||u.searchParams.get('start')||((u.hash.match(/t=([^&]+)/)||[])[1]);
+    return{id,start:Math.min(ytTime(st),99999)}}catch(e){return null}}
+let ytTok=0,ytPrev=S.song;
+function ytNote(msg,bad,vars){const n=$('ytNote');n.textContent=t(msg,vars);n.classList.toggle('bad',!!bad)}
+/* The picker: a small YouTube player kept in sight (YouTube's rules don't allow playing the sound on its own)
+   and a bar that chooses where the song starts. */
+const YT_HELP='เปิดเพลงจาก YouTube ให้ผู้รับฟังตอนเปิดกล่อง แล้วเลือกท่อนที่จะเริ่มได้';
+const YT_BLOCKED='คลิปนี้เล่นในกล่องไม่ได้ (เจ้าของปิดการฝัง หรือคลิปไม่เปิดสาธารณะ) ลองคลิปอื่น';
+let ytP=null,ytOk=false,ytVid=null,ytDur=0,ytWait=null; // the player, ready?, the video in it, its length (0 = not known yet)
+const ytCur=()=>{if(!isYt(S.song))return null;const[,id,st]=S.song.split(':');return{id,start:+(st||0)}};
+const ytClock=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+let ytOn=false; // asked to play: the button stays "stop" while the video is still loading
+function ytPause(){ytOn=false;if(ytOk){try{ytP.pauseVideo()}catch(e){}ytUI()}}
+function ytApi(ready,fail){
+  if(window.YT&&window.YT.Player)return ready();
+  const first=!ytWait;ytWait=ready;
+  if(first){window.onYouTubeIframeAPIReady=()=>ytWait&&ytWait();const sc=document.createElement('script');sc.src='https://www.youtube.com/iframe_api';
+    sc.onerror=()=>{ytWait=null;sc.remove();fail()};document.head.append(sc)}
+}
+function ytUI(){
+  const y=ytCur();if(!y)return;
+  if(ytOk&&ytVid===y.id){const d=Math.floor(ytP.getDuration()||0);if(d>0)ytDur=d}
+  const bar=$('ytSeek');bar.disabled=!ytDur;bar.max=ytDur?ytDur-1:0;bar.value=y.start;
+  $('ytAt').textContent=ytClock(y.start);$('ytLen').textContent=ytDur?'/ '+ytClock(ytDur):'';bar.style.setProperty('--at',(ytDur>1?y.start/(ytDur-1)*100:0)+'%');
+  $('ytHint').hidden=!!ytDur;
+  $('ytPlay').disabled=!ytOk;
+  $('ytIcon').setAttribute('d',ytOn?'M2.5 2.5h9v9h-9z':'M3 1.5 L12 7 L3 12.5Z');
+  ytTick();
+}
+/** The button says what a tap will do; while listening it also follows the video's time. */
+let ytTimer=null;
+function ytTick(){
+  const show=()=>{const y=ytCur();if(!y)return;
+    $('ytPlayText').textContent=!ytOn?t('ฟังจาก {time}',{time:ytClock(y.start)}):ytOk&&ytP.getPlayerState()===1?t('หยุดฟัง · {time}',{time:ytClock(Math.floor(ytP.getCurrentTime()||0))}):t('หยุดฟัง')};
+  show();
+  if(ytOn&&!ytTimer)ytTimer=setInterval(show,500);
+  if(!ytOn&&ytTimer){clearInterval(ytTimer);ytTimer=null}
+}
+/** Gives the picker room (the 3D box shrinks) and scrolls the panel so the video, bar and button are in view. */
+function ytRoom(){$('app').classList.toggle('yt-pick',step===3&&isYt(S.song))}
+let ytShowTimer=null; // measured after the pane has finished sliding in (.45 s), or the position is off by that slide
+function ytShowPicker(){clearTimeout(ytShowTimer);ytShowTimer=setTimeout(()=>{if($('ytPv').hidden||step!==3)return;const b=$('body');
+  b.scrollBy({top:$('ytPv').getBoundingClientRect().top-b.getBoundingClientRect().top-16,behavior:reduce?'auto':'smooth'})},500)}
+/** Makes the player show the chosen video (nothing plays until asked). */
+function ytSync(){
+  const y=ytCur();$('ytPv').hidden=!y;ytRoom();if(!y){ytPause();return}
+  if(ytVid!==y.id)ytDur=0;
+  ytApi(()=>{const y=ytCur();if(!y)return;
+    if(!ytP){ytVid=y.id;ytP=new YT.Player('ytHost',{width:'100%',height:200,videoId:y.id,
+      playerVars:{playsinline:1,rel:0,start:y.start,origin:location.origin},
+      events:{onReady:()=>{ytOk=true;const y=ytCur();if(y&&y.id!==ytVid){ytVid=y.id;ytP.cueVideoById({videoId:y.id,startSeconds:y.start})}ytUI()},
+        onStateChange:e=>{if(e.data===1){stopMusic();ytOn=true;if(step!==3)return ytPause()}else if(e.data===2||e.data===0||e.data===5)ytOn=false;ytUI()},
+        onError:()=>ytReject(YT_BLOCKED)}})}
+    else if(ytOk&&ytVid!==y.id){ytVid=y.id;ytOn=false;ytP.cueVideoById({videoId:y.id,startSeconds:y.start})}
+    ytUI()},()=>ytNote('โหลดตัวเล่น YouTube ไม่ได้ ตรวจอินเทอร์เน็ตแล้ววางลิงก์อีกครั้ง',true));
+  ytUI();
+}
+/** Choosing is silent: it stops whatever is playing and only moves the start. */
+function ytSetStart(sec){const y=ytCur();if(!y)return;
+  if(ytOn)ytPause();
+  sec=Math.max(0,Math.min(Math.round(sec),ytDur?ytDur-1:99999));
+  S.song='yt:'+y.id+(sec?':'+sec:'');ytUI()}
+/** Plays from the chosen start, so the sender hears that part. */
+function ytListen(){const y=ytCur();if(!y||!ytOk)return;
+  stopMusic();ytShowPicker();ytOn=true;ytP.seekTo(y.start,true);ytP.playVideo();ytUI()}
+$('ytSeek').addEventListener('input',()=>ytSetStart(+$('ytSeek').value));
+$('ytPlay').onclick=()=>ytOn?ytPause():ytListen();
+function ytReject(msg){S.song=ytPrev;ytVid=null;markSongs();ytSync();ytNote(msg,true)}
+/** Leave the YouTube choice: forget the link, stop its player. */
+function ytClear(){ytTok++;$('ytUrl').value='';$('ytPv').hidden=true;$('app').classList.remove('yt-pick');ytPause();ytNote(YT_HELP)}
+// after pasting a link, put the phone's keyboard away and show the picker
+$('ytUrl').addEventListener('paste',()=>setTimeout(()=>{if(isYt(S.song)){$('ytUrl').blur();ytShowPicker()}},50));
+$('ytUrl').addEventListener('input',()=>{
+  const raw=$('ytUrl').value.trim(),y=ytParse(raw),tok=++ytTok;
+  if(!y){if(isYt(S.song)){S.song=ytPrev}markSongs();ytSync();
+    if(raw)ytNote('ลิงก์นี้ไม่ใช่ลิงก์ YouTube ลองคัดลอกจากปุ่มแชร์ของวิดีโอ',true);else ytNote(YT_HELP);return}
+  stopMusic();
+  if(!isYt(S.song))ytPrev=S.song;
+  S.song='yt:'+y.id+(y.start?':'+y.start:'');markSongs();ytSync();
+  ytNote('ใช้เพลงจาก YouTube นี้ เล่นตอนผู้รับเปิดกล่อง');
+  ytShowPicker();
+  // best effort: the title, and a warning when the owner doesn't allow embedding (YouTube answers 401 then)
+  fetch('https://www.youtube.com/oembed?format=json&url='+encodeURIComponent('https://www.youtube.com/watch?v='+y.id)).then(r=>{
+    if(tok!==ytTok)return;
+    if([400,401,403,404].includes(r.status))return ytReject(YT_BLOCKED);
+    return r.ok?r.json().then(j=>{if(tok===ytTok&&j&&j.title)ytNote('ใช้เพลง: {title}',false,{title:j.title})}):0}).catch(()=>{})});
+markSongs();
+
 
 // delivery
 const PRESETS=[['เที่ยงคืนวันคริสต์มาส','2026-12-25T00:00'],['เช้าวันคริสต์มาส 08:00','2026-12-25T08:00'],['เที่ยงคืนวันปีใหม่','2027-01-01T00:00']];
@@ -1261,7 +1398,7 @@ async function makeTeaser(){
 go(0);
 let BOX_NO=null;
 // language switch: redraw everything built from variables (static text is swapped by i18n.js)
-if(window.I18N)I18N.onChange(()=>{stepText();markPlans();if(SENT_FN)setStatus(SENT_FN);
+if(window.I18N)I18N.onChange(()=>{stepText();markPlans();ytUI();if(SENT_FN)setStatus(SENT_FN);
   if(!$('whoSheet').hidden)renderSum();
   if(BOX_NO)document.querySelector('.counter').textContent=t('กล่องที่ {n}',{n:BOX_NO})});
 if(API){

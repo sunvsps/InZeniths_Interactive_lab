@@ -20,3 +20,17 @@ describe('box and ribbon colours', () => {
     }
   });
 });
+
+describe('music', () => {
+  const withMusic = (music: unknown) => ({ ...base, music });
+  it('takes a built-in song or a YouTube song with an optional start second', () => {
+    expect(santaPayload.parse(withMusic('wish')).music).toBe('wish');
+    expect(santaPayload.parse(withMusic('yt:dQw4w9WgXcQ')).music).toBe('yt:dQw4w9WgXcQ');
+    expect(santaPayload.parse(withMusic('yt:dQw4w9WgXcQ:75')).music).toBe('yt:dQw4w9WgXcQ:75');
+  });
+  it('rejects anything else', () => {
+    for (const bad of ['yt:short', 'yt:dQw4w9WgXcQ:-1', 'yt:dQw4w9WgXcQ:abc', 'https://youtu.be/dQw4w9WgXcQ', 'nope']) {
+      expect(santaPayload.safeParse(withMusic(bad)).success).toBe(false);
+    }
+  });
+});

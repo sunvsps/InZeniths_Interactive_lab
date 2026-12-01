@@ -7,6 +7,9 @@ const text = (max: number) => z.string().trim().max(max);
 
 export const GIFT_ITEMS = ['bear', 'ginger', 'choco', 'orn', 'globe', 'stock'] as const;
 export const SONGS = ['silent', 'wish', 'jingle', 'none'] as const;
+/** A YouTube song: 'yt:<11-char video id>' or 'yt:<id>:<start second>'. The pages build it from a pasted link. */
+export const YT_SONG = /^yt:[A-Za-z0-9_-]{11}(?::\d{1,5})?$/;
+
 export const ACCENTS = ['b', 'p', 'h', 'c', 'l'] as const;
 
 /** A preset (0–5) or a colour the sender picked, as #rrggbb. */
@@ -30,7 +33,7 @@ export const santaPayload = z.object({
     /** Promise coupon; null = the sender removed it. */
     coupon: text(80).nullable(),
   }),
-  music: z.enum(SONGS),
+  music: z.union([z.enum(SONGS), z.string().regex(YT_SONG, 'must be a built-in song or yt:<videoId>[:<start>]')]),
 });
 
 export type SantaPayload = z.infer<typeof santaPayload>;
