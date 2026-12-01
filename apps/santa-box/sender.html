@@ -489,7 +489,7 @@ a.btn{display:block;text-align:center;text-decoration:none}
   </div>
 </div>
 
-<script src="i18n.js?v=20261130a"></script>
+<script src="i18n.js?v=20261130b"></script>
 <script src="santa-api.js?v=20261128a"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
@@ -1045,12 +1045,23 @@ const ERR={PROMO_INVALID:'โค้ดนี้ใช้ไม่ได้ ห�
 const errText=e=>ERR[e&&e.code]||'ส่งไม่สำเร็จ ตรวจอินเทอร์เน็ตแล้วลองใหม่อีกครั้ง';
 function bootOn(text){$('bootText').textContent=text;document.documentElement.classList.add('boot')}
 function bootOff(){document.documentElement.classList.remove('boot','boot-pay')}
-// pressing Back on the Stripe page can restore this page from the browser's cache with the loading screen still up
-addEventListener('pageshow',e=>{if(e.persisted)bootOff()});
+// pressing Back on the Stripe page can restore this page from the browser's cache with the loading screen still up (and the pay button off)
+addEventListener('pageshow',e=>{if(!e.persisted)return;
+  bootOff();$('confirmBtn').disabled=false;$('confirmBtn').textContent=payLabel();
+  // came Back after the payment went through: show the sent screen, so the same box is not paid for twice
+  const b=created;
+  if(b&&API)API.manage(b.slug,b.senderToken).then(m=>{if(m.payments.some(p=>p.status==='PAID'))location.replace(location.pathname+'?sent='+b.slug+'&paid=1')}).catch(()=>{})});
+/* The last box sent in this tab: a reload or the Back button shows it again instead of an empty wrap page. */
+const LAST='santaLast';
+function keepLast(slug){try{slug?sessionStorage.setItem(LAST,slug):sessionStorage.removeItem(LAST)}catch(e){}}
+let SENT_SLUG=null; // the box on the sent screen
+let RESUMED=false;  // the sent screen was rebuilt after a reload, so the form no longer holds what is in the box
+function hasPreview(slug){try{return JSON.parse(localStorage.getItem('santaPreview')).slug===slug}catch(e){return false}}
 /** Opens the recipient's page for this box over the sender page; "back" returns to exactly where they were. */
 function openPreview(){
-  savePreview();
   const sent=step===5;
+  // after a reload, keep the copy saved when the box was sent (rebuilding it from the empty form showed a blank card and the default song)
+  if(!(sent&&RESUMED))savePreview(sent?SENT_SLUG:undefined);
   $('pvNext').hidden=sent;$('pvBack').textContent=sent?t('ปิดตัวอย่าง'):t('กลับไปแก้ไข');
   $('pvFrame').src='/santa/recipient?preview=1&inframe=1&lang='+(window.I18N?I18N.lang:'th');
   $('pvLayer').hidden=false;
@@ -1058,65 +1069,98 @@ function openPreview(){
 function closePreview(){$('pvLayer').hidden=true;$('pvFrame').src='about:blank'} // about:blank also stops the music
 $('pvBack').onclick=closePreview;
 $('pvNext').onclick=()=>{closePreview();if(step<4)go(4);openWho()};
-/** What the preview page shows: this box as the recipient will get it. */
-function savePreview(){
+/** What the preview page shows: this box as the recipient will get it. `slug`: the sent box this is a copy of. */
+function savePreview(slug){
   const plan=S.plan==='0'?'FREE':S.plan==='25'?'YEAR':'FOREVER';
-  const box={phase:'ready',number:null,recipientName:$('to').value.trim()||t('คุณ'),senderName:$('from').value.trim()||null,plan,
+  const box={slug,phase:'ready',number:null,recipientName:$('to').value.trim()||t('คุณ'),senderName:$('from').value.trim()||null,plan,
     payload:{design:{box:DESIGN.box,ribbon:DESIGN.rib,accents:DESIGN.acc.slice(),paper:S.cs||0,font:S.cf==null?0:S.cf},card:{message:$('msg').value.trim()},
       gift:{item:S.gift,engraving:S.gift==='orn'?(engraveText()||undefined):undefined,coupon:S.coupon?($('coupon').value.trim()||null):null},music:S.song},
     voice:voiceData?{url:voiceData,playableSeconds:Math.min(recT||1,plan==='FREE'?15:60)}:null,photoUrl:S.photoSmall||null,openedAt:null,expiresAt:null};
   // a phone's storage is small: drop the voice, then the photo, if the box does not fit
   for(const drop of [null,'voice','photoUrl']){if(drop)box[drop]=null;try{localStorage.setItem('santaPreview',JSON.stringify(box));return}catch(e){}}
 }
-let created=null; // a box already made on this visit (retrying a failed payment must not make a second box)
+// the box already made on this visit, and what it was made from: retrying a payment reuses it, unless the sender changed something
+let created=null,createdFrom=null;
 async function sendReal(){
   const btn=$('confirmBtn'),label=btn.textContent;btn.disabled=true;btn.textContent='กำลังห่อกล่อง…';
   $('whoSheet').hidden=true;bootOn(t('กำลังห่อกล่อง…'));
   const to=($('to').value||'').trim()||'คุณ',from=($('from').value||'').trim(),email=$('wEmail').value.trim()||undefined;
+  const content={recipientName:to,senderName:from||undefined,
+    payload:{design:{box:DESIGN.box,ribbon:DESIGN.rib,accents:DESIGN.acc.slice(),paper:S.cs||0,font:S.cf==null?0:S.cf},
+      card:{message:$('msg').value.trim()},
+      gift:{item:S.gift,engraving:S.gift==='orn'?(engraveText()||undefined):undefined,coupon:S.coupon?($('coupon').value.trim()||null):null},
+      music:S.song}};
+  const made={text:JSON.stringify(content),voice:voiceBlob,photo:S.photo};
+  if(created&&(made.text!==createdFrom.text||made.voice!==createdFrom.voice||made.photo!==createdFrom.photo))created=null;
   try{
     if(!created){
       const voiceKey=voiceBlob?await API.upload('VOICE',voiceBlob):undefined;
       const pb=await photoBlob(),photoKey=pb?await API.upload('PHOTO',pb):undefined;
-      created=await API.send({
-        recipientName:to,senderName:from||undefined,senderEmail:email,
+      created=await API.send({...content,senderEmail:email,
         voiceKey,voiceSeconds:voiceKey?Math.max(1,Math.min(60,recT)):undefined,photoKey,
-        remindNextYear:$('remind').checked,lang:window.I18N?I18N.lang:'th',
-        payload:{design:{box:DESIGN.box,ribbon:DESIGN.rib,accents:DESIGN.acc.slice(),paper:S.cs||0,font:S.cf==null?0:S.cf},
-          card:{message:$('msg').value.trim()},
-          gift:{item:S.gift,engraving:S.gift==='orn'?(engraveText()||undefined):undefined,coupon:S.coupon?($('coupon').value.trim()||null):null},
-          music:S.song}});
+        remindNextYear:$('remind').checked,lang:window.I18N?I18N.lang:'th'});
+      createdFrom=made;
       API.remember(created.slug,{token:created.senderToken,link:created.link,to,design:{box:DESIGN.box,rib:DESIGN.rib,acc:DESIGN.acc.slice()},gift:S.gift});
+      savePreview(created.slug);
     }
-    if(S.plan==='0'){btn.disabled=false;btn.textContent=label;bootOff();showSent(created.link,()=>t('ซานต้าออกเดินทางแล้ว · ถึง{to}ในอีก 25 ชม.',{to:I18N_SPACE(to)}));created=null;return}
+    SENT_SLUG=created.slug;
+    if(S.plan==='0'){keepLast(created.slug);btn.disabled=false;btn.textContent=label;bootOff();showSent(created.link,()=>t('ซานต้าออกเดินทางแล้ว · ถึง{to}ในอีก 25 ชม.',{to:I18N_SPACE(to)}));created=null;return}
     btn.textContent='กำลังไปหน้าชำระเงิน…';bootOn(t('กำลังไปหน้าชำระเงิน…'));
     const c=await API.checkout(created.slug,{plan:S.plan==='125'?'FOREVER':'YEAR',payer:'SENDER',email,
       deliverAt:S.sched?new Date($('whenAt').value).toISOString():undefined,returnPath:location.pathname+'?sent='+created.slug,lang:window.I18N?I18N.lang:'th',promoCode:S.promo&&S.promo.plan===S.plan?S.promo.code:undefined},created.senderToken);
+    keepLast(created.slug);
     location.href=c.checkoutUrl;
   }catch(e){bootOff();$('whoSheet').hidden=false;toast(errText(e));btn.disabled=false;btn.textContent=label}
 }
-/* back from the payment page: ?sent=<slug>&paid=<payment> (paid) or ?sent=<slug> (cancelled) */
+/* The sent screen after a page load: back from the payment page (?sent=<slug>&paid=<payment> paid, ?sent=<slug> cancelled),
+   or Back / reload in the same tab. The payment page can open in another browser (a bank app, or "open in browser" from LINE or
+   Facebook), where this device has no record of the box: then show its link, with what the API tells anyone who has that link. */
 async function resumeSent(){
-  let q;try{q=new URLSearchParams(location.search)}catch(e){return}
-  const slug=q.get('sent'),mine=slug&&API&&API.recall(slug);if(!mine){bootOff();return}
+  let q,nav;try{q=new URLSearchParams(location.search);nav=(performance.getEntriesByType('navigation')[0]||{}).type}catch(e){return}
+  let slug=q.get('sent'),again=false; // again: nothing in the address, this tab's last box
+  if(!slug&&!q.has('to')&&(nav==='reload'||nav==='back_forward')){try{slug=sessionStorage.getItem(LAST)}catch(e){}again=!!slug}
+  if(!slug||!API||!/^[a-z0-9]{6,40}$/i.test(slug)){bootOff();return}
+  let mine=API.recall(slug),v=null;
+  const token=mine&&mine.token;
+  if(!mine){
+    try{v=await API.get(slug)}catch(e){if(e.status===404){bootOff();return}}
+    const d=v&&(v.design||(v.payload&&v.payload.design));
+    mine={link:location.origin+'/santa/box-'+slug,to:v?v.recipientName:'',design:d&&{box:d.box,rib:d.ribbon,acc:d.accents.slice()},gift:v&&v.payload&&v.payload.gift.item};
+  }
   history.replaceState(null,'',location.pathname);
+  keepLast(slug);SENT_SLUG=slug;RESUMED=true;
+  $('p5').querySelector('a.textlink').hidden=!hasPreview(slug);
   if(mine.design){Object.assign(DESIGN,mine.design);setDesign(DESIGN);markDesign()}
   if(mine.gift){S.gift=mine.gift;if(typeof showGift==='function')showGift(S.gift)}
   $('to').value=mine.to||'';$('sendTo').textContent=mine.to||'คุณ';
-  const to=mine.to||'คุณ',wasPaid=q.has('paid');
-  showSent(mine.link,()=>wasPaid?t('กำลังยืนยันการชำระเงิน…'):t('ยกเลิกการชำระเงินแล้ว · กล่องจะเดินทางแบบธรรมดา ถึง{to}ในอีก 25 ชม.',{to:I18N_SPACE(to)}));
+  const to=mine.to||'คุณ',wasPaid=q.has('paid'),cancelled=!again&&!wasPaid;
+  showSent(mine.link,()=>wasPaid?t('กำลังยืนยันการชำระเงิน…'):cancelled?t('ยกเลิกการชำระเงินแล้ว · กล่องจะเดินทางแบบธรรมดา ถึง{to}ในอีก 25 ชม.',{to:I18N_SPACE(to)}):t('กำลังโหลดสถานะกล่อง…'));
+  if(!token)$('linkText').closest('.link').nextElementSibling.textContent=t('คัดลอกลิงก์นี้เก็บไว้ แล้วส่งให้ผู้รับทาง LINE หรือแชตไหนก็ได้');
   bootOff();
-  if(!wasPaid)return;
+  if(cancelled)return;
+  /* when it arrives; no time = it is there already */
+  const arrives=iso=>setStatus(()=>!iso||new Date(iso)<=new Date()?t('ถึง{to}แล้วตอนนี้',{to:I18N_SPACE(to)}):t('จะเด้งถึง{to} {when}',{to:I18N_SPACE(to),when:thaiDate(iso)}));
+  let when; // the latest arrival time the API gave
   for(let i=0;i<15;i++){
-    try{const m=await API.manage(slug,mine.token);
-      if(m.payments.some(p=>p.status==='PAID')){const d=new Date(m.deliverAt);
-        if(m.alias)setLink(m.link);else if(m.plan!=='FREE')offerAlias({slug,token:mine.token,base:m.link.replace(/box-[^/]*$/,'')});
-        setStatus(()=>d<=new Date()?t('ถึง{to}แล้วตอนนี้',{to:I18N_SPACE(to)}):t('จะเด้งถึง{to} {when}',{to:I18N_SPACE(to),when:thaiDate(m.deliverAt)}));return}}catch(e){}
+    if(SENT_SLUG!==slug||step!==5)return; // the sender moved on to another box
+    try{
+      if(token){const m=await API.manage(slug,token),paid=m.payments.some(p=>p.status==='PAID');when=m.deliverAt;
+        if(paid||!wasPaid){if(m.alias)setLink(m.link);else if(m.plan!=='FREE')offerAlias({slug,token,base:m.link.replace(/box-[^/]*$/,'')});arrives(when);
+          // went to the payment page and came Back without a confirmed payment: say so
+          if(!paid&&m.payments.length)setStatus(()=>t('ยังไม่ได้รับยืนยันการชำระเงิน · จะเด้งถึง{to} {when}',{to:I18N_SPACE(to),when:thaiDate(m.deliverAt)}));
+          return}}
+      else{const g=v&&i===0?v:await API.get(slug);when=g.deliverAt;
+        // without the sender's token the payment shows only as the box arriving: wait for that
+        if(g.phase!=='in_transit'||!wasPaid){arrives(g.phase==='in_transit'?when:null);return}}
+    }catch(e){}
     await new Promise(r=>setTimeout(r,2000));
   }
-  setStatus(()=>t('ยังไม่ได้รับยืนยันการชำระเงิน ถ้าจ่ายแล้วจะได้อีเมลยืนยัน'));
+  // no token: a box paid to arrive later looks the same as one still waiting, so say when it arrives
+  if(!token&&when)arrives(when);
+  else setStatus(()=>t('ยังไม่ได้รับยืนยันการชำระเงิน ถ้าจ่ายแล้วจะได้อีเมลยืนยัน'));
 }
 $('copyBtn').onclick=async()=>{const t=$('linkText').dataset.full||'https://'+$('linkText').textContent;try{await navigator.clipboard.writeText(t);$('copyBtn').textContent='คัดลอกแล้ว'}catch(e){const r=document.createRange();r.selectNodeContents($('linkText'));const s=getSelection();s.removeAllRanges();s.addRange(r);$('copyBtn').textContent='เลือกข้อความแล้ว'}setTimeout(()=>$('copyBtn').textContent='คัดลอก',1800)};
-$('againBtn').onclick=()=>{go(0)};
+$('againBtn').onclick=()=>{keepLast(null);SENT_SLUG=null;RESUMED=false;$('p5').querySelector('a.textlink').hidden=false;go(0)};
 const PLAN_NAME={'0':'ส่งธรรมดา · ถึงใน 25 ชม.','25':'ส่งด่วน · เก็บไว้ 1 ปี','125':'ส่งด่วน · เก็บไว้ตลอดไป'};
 /* the email is required for a paid box (receipt and link recovery); optional for a free one unless they ask for the reminder */
 function emailHint(){const need=S.plan!=='0'||$('remind').checked;$('emailHint').textContent=need?'สำหรับใบเสร็จและกู้ลิงก์คืน':'ไม่บังคับ';return need}
