@@ -315,7 +315,7 @@ a.btn{display:block;text-align:center;text-decoration:none}
   <div class="stage">
     <canvas id="gl" aria-label="ตัวอย่างกล่องของขวัญสามมิติ"></canvas>
     <span class="spin-hint" id="spinHint">↻ ลากเพื่อหมุนดู 360°</span>
-    <header class="hdr"><div class="brand"><span class="logo">Santa Box</span><span class="counter">กล่องที่ 12,345</span></div><div class="lang" data-lang-switch></div></header>
+    <header class="hdr"><div class="brand"><span class="logo">Santa Box</span><span class="counter" hidden></span></div><div class="lang" data-lang-switch></div></header>
     <p class="stage-tag" id="stageTag" data-no-i18n>A gift for …</p>
     <div id="giftView" hidden>
       <div class="gv-top"><p class="eyebrow">Inside your box</p><h2 id="gvName"></h2></div>
@@ -422,7 +422,7 @@ a.btn{display:block;text-align:center;text-decoration:none}
       <div class="pane done" id="p5" hidden>
         <p class="eyebrow">Wrapped &amp; sent</p>
         <h2 class="h" id="doneH" data-no-i18n>ส่งกล่องให้คุณแล้ว</h2>
-        <span class="status" id="doneStatus"><i></i>จะเด้งถึงแม่ 25 ธ.ค. เวลา 00:00</span>
+        <span class="status" id="doneStatus"><i></i>…</span>
         <div class="link"><code id="linkText">inzeniths.com/santa/box-x7k2p9</code><button id="copyBtn">คัดลอก</button></div>
         <p class="note">ลิงก์นี้เป็นตัวอย่าง ส่งให้ผู้รับทาง LINE หรือแชตไหนก็ได้</p>
         <!-- paid boxes: name the link, once (the API adds 4 random characters so it cannot be guessed) -->
@@ -1397,14 +1397,16 @@ async function makeTeaser(){
 
 go(0);
 let BOX_NO=null;
+// the counter stays hidden until the real number is here
+function showBoxNo(){if(!BOX_NO)return;const el=document.querySelector('.counter');el.textContent=t('กล่องที่ {n}',{n:BOX_NO});el.hidden=false}
 // language switch: redraw everything built from variables (static text is swapped by i18n.js)
 if(window.I18N)I18N.onChange(()=>{stepText();markPlans();ytUI();if(SENT_FN)setStatus(SENT_FN);
   if(!$('whoSheet').hidden)renderSum();
-  if(BOX_NO)document.querySelector('.counter').textContent=t('กล่องที่ {n}',{n:BOX_NO})});
+  showBoxNo()});
 if(API){
   $('simNote').hidden=true; // live: recording uses the real microphone
   // real box counter, "send one back" prefill, preview pages on this site, and the return from the payment page
-  API.stats().then(r=>{BOX_NO=(r.boxes+1).toLocaleString('en-US');document.querySelector('.counter').textContent=t('กล่องที่ {n}',{n:BOX_NO})}).catch(()=>{});
+  API.stats().then(r=>{BOX_NO=(r.boxes+1).toLocaleString('en-US');showBoxNo()}).catch(()=>{});
   try{const back=new URLSearchParams(location.search).get('to');if(back){$('to').value=back.slice(0,30);$('sendTo').textContent=$('to').value}}catch(e){}
   // "see what they will see": the recipient page in preview mode shows THIS box (names, card, gift, photo, voice), not sample content.
   // It never opens the real box link, so the box's 7-day clock does not start.
